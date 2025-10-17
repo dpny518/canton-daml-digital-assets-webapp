@@ -1,0 +1,57 @@
+# Node modules (will be installed in Docker)
+webapp/node_modules
+node_modules
+
+# Build artifacts
+webapp/build
+target
+
+# Keep .daml/dist (contains the DAR file)
+.daml/*
+!.daml/dist/
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+log/
+logs/
+
+# Test files
+*.test.js
+**/__tests__
+**/__mocks__
+
+# Documentation
+*.md
+!README.md
+
+# JSON test files (keep only essential config)
+*.json
+!package.json
+!package-lock.json
+!webapp/package.json
+!webapp/package-lock.json
+
+# Other
+.env
+.env.local
+.dlint.yaml
+
+# Keep daml sources but exclude Java sources
+src/main/
+src/test/

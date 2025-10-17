@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  webapp:
+    build:
+      context: ./webapp
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_CANTON_URL=http://host.docker.internal:7575
+      - WDS_SOCKET_PORT=0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./webapp/src:/app/src
+    stdin_open: true
+    tty: true

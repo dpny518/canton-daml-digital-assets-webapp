@@ -1,0 +1,67 @@
+# Multi-stage build for unified Canton + WebApp container
+FROM digitalasset/daml-sdk:3.3.0-snapshot.20250930.0 as daml-base
+
+# Install Node.js on top of the Daml SDK image
+FROM daml-base
+USER root
+
+# Install Node.js 18
+RUN apt-get update && apt-get install -y \
+    curl \
+    && curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && apt-get install -y nodejs \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy pre-built DAR file
+RUN mkdir -p /app/dar
+COPY .daml/dist/*.dar /app/dar/
+
+# Copy webapp files
+WORKDIR /app
+COPY webapp/package*.json /app/webapp/
+WORKDIR /app/webapp
+RUN npm install
+
+COPY webapp /app/webapp
+
+# Create startup script
+WORKDIR /app
+RUN echo '#!/bin/bash\n\
+set -e\n\
+\n\
+# Start Canton sandbox in the background\n\
+echo "Starting Canton sandbox..."\n\
+daml sandbox --json-api-port 7575 --dar /app/dar/quickstart-0.0.1.dar &\n\
+SANDBOX_PID=$!\n\
+\n\
+# Wait for sandbox to be ready\n\
+echo "Waiting for Canton sandbox to be ready..."\n\
+MAX_RETRIES=30\n\
+RETRY_COUNT=0\n\
+until curl -f http://localhost:7575/v2/parties > /dev/null 2>&1; do\n\
+  RETRY_COUNT=$((RETRY_COUNT+1))\n\
+  if [ $RETRY_COUNT -ge $MAX_RETRIES ]; then\n\
+    echo "Canton sandbox failed to start after $MAX_RETRIES retries"\n\
+    exit 1\n\
+  fi\n\
+  echo "Waiting for Canton sandbox... ($RETRY_COUNT/$MAX_RETRIES)"\n\
+  sleep 2\n\
+done\n\
+\n\
+echo "Canton sandbox is ready!"\n\
+\n\
+# Start the React app\n\
+echo "Starting React webapp..."\n\
+cd /app/webapp\n\
+npm start\n\
+' > /app/start.sh && chmod +x /app/start.sh
+
+# Expose ports
+EXPOSE 3000 7575 6865
+
+# Start both services
+CMD ["/app/start.sh"]
